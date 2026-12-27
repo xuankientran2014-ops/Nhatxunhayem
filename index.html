@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiveCoin — Rương & Túi TikTok</title>
+<style>
+  :root {
+    --bg: #0f0f13;
+    --card: #1a1a22;
+    --accent: #ff2d55;
+    --gold: #ffd700;
+    --text: #f0f0f5;
+    --muted: #888;
+    --green: #00e676;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding: 12px;
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .logo { font-size: 1.4rem; font-weight: 700; color: var(--accent); }
+  .badge-admin {
+    background: linear-gradient(90deg, #ff2d55, #ff8a00);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+  .tab {
+    padding: 8px 14px;
+    background: var(--card);
+    border-radius: 20px;
+    border: 1px solid #333;
+    color: var(--muted);
+    cursor: pointer;
+    white-space: nowrap;
+    font-size: 0.9rem;
+  }
+  .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .filters {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 6px 12px;
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .filter-btn.active { border-color: var(--gold); color: var(--gold); }
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border: 1px solid #2a2a35;
+    position: relative;
+  }
+  .card.locked { opacity: 0.55; }
+  .card-info { flex: 1; }
+  .time {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--green);
+  }
+  .time.wait { color: #ff9800; }
+  .user { font-size: 0.95rem; margin: 4px 0; }
+  .meta { font-size: 0.8rem; color: var(--muted); }
+  .coins { color: var(--gold); font-weight: 600; }
+  .btn-open {
+    background: var(--accent);
+    color: white;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn-open:disabled {
+    background: #444;
+    cursor: not-allowed;
+  }
+  .lock-tag {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #333;
+    color: #aaa;
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .key-box {
+    background: var(--card);
+    padding: 16px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border: 1px dashed #444;
+  }
+  .key-box input {
+    width: 100%;
+    padding: 10px;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 8px;
+    color: white;
+    margin: 8px 0;
+  }
+  .key-box button {
+    width: 100%;
+    padding: 10px;
+    background: var(--accent);
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .status {
+    font-size: 0.85rem;
+    margin-top: 8px;
+    color: var(--green);
+  }
+  .footer {
+    margin-top: 30px;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">LiveCoin ★</div>
+  <div id="adminBadge" class="badge-admin" style="display:none;">ADMIN • KEY VÔ HẠN</div>
+</header>
+
+<div class="key-box" id="keyBox">
+  <div style="font-size:0.9rem; margin-bottom:4px;">Nhập key kích hoạt (Plus / Pro / Admin)</div>
+  <input type="text" id="keyInput" placeholder="Nhập key..." autocomplete="off">
+  <button onclick="activateKey()">Kích hoạt</button>
+  <div class="status" id="keyStatus"></div>
+</div>
+
+<div class="tabs">
+  <div class="tab active" data-type="all">Tất cả</div>
+  <div class="tab" data-type="chest">▣ Rương</div>
+  <div class="tab" data-type="bag">♧ Túi</div>
+</div>
+
+<div class="filters" id="filters">
+  <div class="filter-btn active" data-filter="time">Thời gian</div>
+  <div class="filter-btn" data-filter="ratio1">Ratio 1</div>
+  <div class="filter-btn" data-filter="ratio2">Ratio ≥2</div>
+  <div class="filter-btn" data-filter="big">Rương lớn</div>
+</div>
+
+<div class="list" id="liveList"></div>
+
+<div class="footer">
+  LiveCoin · Demo admin mode · Key vô hạn cho admin<br>
+  Danh sách mock · Cập nhật giả lập
+</div>
+
+<script>
+  // ====== ADMIN KEY ======
+  const ADMIN_KEY = "ADMIN-UNLIMITED-2026";   // key admin vô hạn
+  const PLUS_KEYS = ["PLUS-DEMO-001", "PLUS-DEMO-002"];
+  const PRO_KEYS  = ["PRO-DEMO-001", "PRO-DEMO-002"];
+
+  let currentTier = "free"; // free | plus | pro | admin
+  let currentType = "all";
+  let currentFilter = "time";
+
+  // Mock data (giống style web gốc)
+  const lives = [
+    { id:1, user:"@wels***0", type:"chest", time:6,  coins:30,  ratio:1, views:62,  country:"GB", level:"D1", locked:false },
+    { id:2, user:"@gao5***8", type:"chest", time:7,  coins:21,  ratio:1, views:64,  country:"TW", level:"D2", locked:false },
+    { id:3, user:"@djvl***2", type:"chest", time:8,  coins:67,  ratio:1, views:92,  country:"BR", level:"A3", locked:false },
+    { id:4, user:"@hidden1",  type:"chest", time:5,  coins:20,  ratio:1, views:16,  country:"--", level:"--", locked:true  },
+    { id:5, user:"@rupa***0", type:"bag",   time:10, coins:22,  ratio:1, views:162, country:"NP", level:"B1", locked:false },
+    { id:6, user:"@hidden2",  type:"bag",   time:6,  coins:30,  ratio:1, views:11,  country:"--", level:"--", locked:true  },
+    { id:7, user:"@hidden3",  type:"chest", time:8,  coins:21,  ratio:2, views:17,  country:"--", level:"--", locked:true  },
+    { id:8, user:"@hidden4",  type:"chest", time:15, coins:31,  ratio:1, views:25,  country:"--", level:"--", locked:true  },
+    { id:9, user:"@hidden5",  type:"bag",   time:16, coins:21,  ratio:1, views:3,   country:"--", level:"--", locked:true  },
+    { id:10,user:"@bigchest", type:"chest", time:23, coins:120, ratio:4, views:88,  country:"VN", level:"S",  locked:true  },
+  ];
+
+  function loadTier() {
+    const saved = localStorage.getItem("livecoin_tier");
+    const key   = localStorage.getItem("livecoin_key");
+    if (saved) currentTier = saved;
+    if (key === ADMIN_KEY) currentTier = "admin";
+    updateUI();
+  }
+
+  function activateKey() {
+    const key = document.getElementById("keyInput").value.trim().toUpperCase();
+    const status = document.getElementById("keyStatus");
+
+    if (key === ADMIN_KEY) {
+      currentTier = "admin";
+      localStorage.setItem("livecoin_tier", "admin");
+      localStorage.setItem("livecoin_key", key);
+      status.textContent = "✅ Admin key kích hoạt — vô hạn, mở tất cả";
+      status.style.color = "#00e676";
+    } else if (PRO_KEYS.includes(key)) {
+      currentTier = "pro";
+      localStorage.setItem("livecoin_tier", "pro");
+      localStorage.setItem("livecoin_key", key);
+      status.textContent = "✅ Pro key kích hoạt";
+      status.style.color = "#00e676";
+    } else if (PLUS_KEYS.includes(key)) {
+      currentTier = "plus";
+      localStorage.setItem("livecoin_tier", "plus");
+      localStorage.setItem("livecoin_key", key);
+      status.textContent = "✅ Plus key kích hoạt";
+      status.style.color = "#00e676";
+    } else {
+      status.textContent = "❌ Key không hợp lệ";
+      status.style.color = "#ff5252";
+      return;
+    }
+    updateUI();
+    renderList();
+  }
+
+  function updateUI() {
+    const badge = document.getElementById("adminBadge");
+    const keyBox = document.getElementById("keyBox");
+    if (currentTier === "admin") {
+      badge.style.display = "block";
+      keyBox.style.display = "none";
+    } else {
+      badge.style.display = "none";
+      keyBox.style.display = "block";
+    }
+  }
+
+  function canSee(item) {
+    if (currentTier === "admin" || currentTier === "pro") return true;
+    if (currentTier === "plus") return !item.locked || item.ratio <= 2;
+    return !item.locked; // free
+  }
+
+  function renderList() {
+    const list = document.getElementById("liveList");
+    list.innerHTML = "";
+
+    let filtered = lives.filter(l => {
+      if (currentType === "chest" && l.type !== "chest") return false;
+      if (currentType === "bag"   && l.type !== "bag")   return false;
+      return true;
+    });
+
+    // simple filter demo
+    if (currentFilter === "ratio2") filtered = filtered.filter(l => l.ratio >= 2);
+    if (currentFilter === "big")    filtered = filtered.filter(l => l.coins >= 50);
+
+    filtered.forEach(item => {
+      const visible = canSee(item);
+      const card = document.createElement("div");
+      card.className = "card" + (visible ? "" : " locked");
+
+      const timeClass = item.time <= 10 ? "" : "wait";
+      const timeText  = item.time <= 10 ? `00:${String(item.time).padStart(2,"0")} NỔ NGAY` : `00:${String(item.time).padStart(2,"0")} ĐỢI`;
+
+      card.innerHTML = `
+        ${!visible ? `<div class="lock-tag">PLUS / PRO</div>` : ""}
+        <div class="card-info">
+          <div class="time ${timeClass}">${timeText}</div>
+          <div class="user">${visible ? item.user : "🔒 @••••••"}</div>
+          <div class="meta">
+            ${item.country} ${item.level} · 
+            <span class="coins">🪙 ${item.coins} Xu</span> 
+            · Ratio ${item.ratio} · 👥 ${item.views}
+          </div>
+        </div>
+        <button class="btn-open" ${visible ? "" : "disabled"} onclick="openLive('${item.user}')">
+          ${visible ? "Mở LIVE" : "Cần key"}
+        </button>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function openLive(user) {
+    // demo: mở TikTok search
+    const clean = user.replace("@","").replace(/\*/g,"");
+    window.open(`https://www.tiktok.com/@${clean}`, "_blank");
+  }
+
+  // tab click
+  document.querySelectorAll(".tab").forEach(tab => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+      tab.classList.add("active");
+      currentType = tab.dataset.type;
+      renderList();
+    });
+  });
+
+  // filter click
+  document.querySelectorAll(".filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentFilter = btn.dataset.filter;
+      renderList();
+    });
+  });
+
+  // init
+  loadTier();
+  renderList();
+
+  // giả lập đếm ngược
+  setInterval(() => {
+    lives.forEach(l => {
+      if (l.time > 0) l.time--;
+      if (l.time === 0) l.time = Math.floor(Math.random()*30)+5;
+    });
+    renderList();
+  }, 1000);
+</script>
+</body>
+</html>
